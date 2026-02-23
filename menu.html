@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="La Table d'Or — Notre carte gastronomique. Entrées, plats, desserts et boissons d'exception." />
+  <title>La Carte — La Table d'Or</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            gold:      '#c9a84c',
+            'gold-l':  '#e8d5a3',
+            'gold-d':  '#a07830',
+            cream:     '#f5f0e8',
+            'cream-d': '#ede5d8',
+            olive:     '#5c6e3f',
+            ink:       '#0a0a0a',
+            'ink-2':   '#1a1a1a',
+            'ink-3':   '#2c2c2c',
+          },
+          fontFamily: {
+            serif: ['Playfair Display', 'serif'],
+            sans:  ['Lato', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Lato:wght@300;400;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+
+  <style>
+    /* Transition de filtre */
+    .menu-item {
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+    .menu-item.hiding {
+      opacity: 0;
+      transform: scale(0.96);
+      pointer-events: none;
+    }
+
+    /* Badge allergènes */
+    .allergen-badge {
+      display: inline-block;
+      font-size: 0.6rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      background: rgba(201,168,76,0.12);
+      border: 1px solid rgba(201,168,76,0.3);
+      color: #c9a84c;
+      border-radius: 2px;
+    }
+
+    /* Ligne séparatrice de prix dans liste */
+    .price-line::after {
+      content: '';
+      display: block;
+      border-bottom: 1px dotted rgba(201,168,76,0.3);
+      margin: 8px 0;
+    }
+
+    /* Zone de recherche */
+    .search-box {
+      background: white;
+      border: 1px solid rgba(201,168,76,0.3);
+      border-bottom: 2px solid #c9a84c;
+      padding: 12px 18px;
+      font-family: 'Lato', sans-serif;
+      font-size: 0.875rem;
+      outline: none;
+      width: 100%;
+      max-width: 380px;
+      transition: all 0.3s ease;
+      color: #2c2c2c;
+    }
+    .search-box:focus {
+      border-color: #c9a84c;
+      box-shadow: 0 0 0 3px rgba(201,168,76,0.1);
+    }
+    .search-box::placeholder { color: rgba(44,44,44,0.4); }
+
+    /* Compteur de résultats */
+    #results-count {
+      font-family: 'Lato', sans-serif;
+      font-size: 0.75rem;
+      color: rgba(44,44,44,0.5);
+      letter-spacing: 0.05em;
+    }
+  </style>
+</head>
+
+<body class="bg-cream font-sans">
+
+  <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[9999] focus:bg-gold focus:text-ink focus:px-4 focus:py-2 focus:text-sm focus:font-bold">
+    Aller au contenu principal
+  </a>
+
+  <!-- ================================================
+       NAVBAR
+       ================================================ -->
+  <nav id="navbar" class="fixed top-0 left-0 right-0 z-50 py-5 scrolled" style="background: rgba(10,10,10,0.97);">
+    <div class="container-xl flex items-center justify-between">
+      <a href="index.html" class="flex flex-col" aria-label="La Table d'Or — Accueil">
+        <span class="font-serif text-2xl text-white tracking-wide leading-tight">La Table d'Or</span>
+        <span class="label-section" style="color:#c9a84c; font-size:0.55rem; letter-spacing:0.4em;">Restaurant Gastronomique</span>
+      </a>
+
+      <div class="hidden md:flex items-center gap-10">
+        <a href="index.html"    class="nav-link">Accueil</a>
+        <a href="about.html"    class="nav-link">À Propos</a>
+        <a href="menu.html"     class="nav-link active" aria-current="page">La Carte</a>
+        <a href="services.html" class="nav-link">Services</a>
+        <a href="services.html#reservation" class="btn-gold text-xs"><span>Réserver</span></a>
+      </div>
+
+      <button id="menuToggle" class="md:hidden text-white focus:outline-none p-1" aria-label="Menu" aria-expanded="false">
+        <svg id="iconOpen"  class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        <svg id="iconClose" class="w-6 h-6 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div id="mobileMenu" class="mobile-menu md:hidden" style="background: rgba(10,10,10,0.97);">
+      <div class="container-xl flex flex-col gap-1 py-4">
+        <a href="index.html"    class="block py-3 nav-link border-b border-white/5">Accueil</a>
+        <a href="about.html"    class="block py-3 nav-link border-b border-white/5">À Propos</a>
+        <a href="menu.html"     class="block py-3 nav-link active border-b border-white/5">La Carte</a>
+        <a href="services.html" class="block py-3 nav-link border-b border-white/5">Services</a>
+        <a href="services.html#reservation" class="btn-gold mt-4 text-center text-xs"><span>Réserver</span></a>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main">
+
+    <!-- ================================================
+         PAGE HERO
+         ================================================ -->
+    <div class="page-hero" style="background-image: url('https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=1920&q=80');" aria-label="La Carte">
+      <div class="page-hero-overlay"></div>
+      <div class="relative z-10 text-center px-6">
+        <p class="label-section mb-4" style="color:#c9a84c;">Saison Printemps–Été 2025</p>
+        <h1 class="font-serif text-5xl md:text-6xl text-white leading-tight mb-4">
+          La <em>Carte</em>
+        </h1>
+        <div class="ornament">
+          <span class="ornament-line" style="background: linear-gradient(90deg, transparent, #c9a84c);"></span>
+          <span class="ornament-diamond"></span>
+          <span class="ornament-line right" style="background: linear-gradient(90deg, #c9a84c, transparent);"></span>
+        </div>
+        <nav aria-label="Fil d'Ariane" class="mt-4">
+          <ol class="flex items-center justify-center gap-2 text-white/50 text-xs tracking-widest">
+            <li><a href="index.html" class="hover:text-gold transition-colors duration-300">Accueil</a></li>
+            <li class="text-gold/50">/</li>
+            <li class="text-gold">La Carte</li>
+          </ol>
+        </nav>
+      </div>
+    </div>
+
+
+    <!-- ================================================
+         INTRO CARTE
+         ================================================ -->
+    <section class="bg-ink py-10">
+      <div class="container-lg text-center">
+        <p class="text-white/55 text-sm leading-relaxed max-w-2xl mx-auto">
+          Notre carte évolue au fil des saisons, guidée par la disponibilité des meilleurs produits. Chaque plat est un dialogue entre tradition et modernité, entre le terroir et la créativité de notre chef.
+        </p>
+      </div>
+    </section>
+
+
+    <!-- ================================================
+         FILTRES & RECHERCHE
+         ================================================ -->
+    <section class="bg-cream-d py-8 sticky top-[70px] z-40 border-b border-ink/10" id="filter-bar">
+      <div class="container-xl">
+        <div class="flex flex-col md:flex-row items-center justify-between gap-5">
+
+          <!-- Boutons de filtres -->
+          <div class="flex flex-wrap gap-2" role="group" aria-label="Filtrer par catégorie">
+            <button class="filter-btn active" data-filter="all"><span>Tout voir</span></button>
+            <button class="filter-btn" data-filter="entrees"><span>Entrées</span></button>
+            <button class="filter-btn" data-filter="plats"><span>Plats</span></button>
+            <button class="filter-btn" data-filter="desserts"><span>Desserts</span></button>
+            <button class="filter-btn" data-filter="boissons"><span>Boissons</span></button>
+          </div>
+
+          <!-- Recherche + compteur -->
+          <div class="flex items-center gap-4 w-full md:w-auto">
+            <div class="relative flex-1 md:flex-none">
+              <input
+                type="search"
+                id="menu-search"
+                class="search-box"
+                placeholder="Rechercher un plat..."
+                aria-label="Rechercher dans la carte"
+              />
+              <svg class="w-4 h-4 text-gold/60 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+              </svg>
+            </div>
+            <p id="results-count" aria-live="polite">16 plats</p>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ================================================
+         GRILLE DES PLATS
+         ================================================ -->
+    <section class="section-pad bg-cream" aria-labelledby="menu-grid-title">
+      <div class="container-xl">
+
+        <h2 id="menu-grid-title" class="sr-only">Liste des plats</h2>
+
+        <!-- Message "aucun résultat" -->
+        <div id="no-results" class="hidden text-center py-20">
+          <svg class="w-12 h-12 text-gold/30 mx-auto mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          <p class="font-serif text-xl text-ink-3/50 italic">Aucun plat trouvé</p>
+          <p class="text-ink-3/40 text-sm mt-2">Essayez un autre terme ou une autre catégorie</p>
+        </div>
+
+        <!-- GRILLE -->
+        <div id="menu-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+
+          <!-- ═══════════════════════════
+               ENTRÉES
+               ═══════════════════════════ -->
+
+          <!-- Foie Gras -->
+          <article class="menu-item menu-card bg-white border border-cream-d overflow-hidden group"
+                   data-category="entrees"
+                   data-name="foie gras poêlé pommes caramélisées brioche"
+                   aria-label="Foie Gras Poêlé">
+            <div class="img-zoom-wrap aspect-[4/3]">
+              <img src="https://images.unsplash.com/photo-1484723091739-30990c7d9a5e?auto=format&fit=crop&w=500&q=75"
+                   alt="Foie Gras Poêlé" class="img-cover" loading="lazy" />
+            </div>
+            <div class="p-5">
+              <div class="flex items-center justify-between mb-2">
+                <span class="label-section text-[0.58rem]">Entrée</span>
+                <span class="price">28 €</span>
+              </div>
+              <h3 class="font-serif text-lg text-ink-3 mb-2 group-hover:text-gold transition-colors duration-300">Foie Gras Poêlé</h3>
+              <p class="text-ink-3/55 text-xs leading-relaxed mb-3">Pommes caramélisées, brioche toastée, gelée de Sauternes, fleur de sel.</p>
+              <div class="flex flex-wrap gap-1">
+                <span class="allergen-badge">Gluten</span>
+                <span class="allergen-badge">Œufs</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Tartare de Saumon -->
+          <article class="menu-item menu-card bg-white border border-cream-d overflow-hidden group"
+                   data-category="entrees"
+                   data-name="tartare saumon avocat citron vert sésame"
+                   aria-label="Tartare de Saumon">
+            <div class="img-zoom-wrap aspect-[4/3] relative">
+              <img src="https://images.unsplash.com/photo-1519984388953-d2406bc725e1?auto=format&fit=crop&w=500&q=75"
+                   alt="Tartare de Saumon" class="img-cover" loading="lazy" />
+              <div class="absolute top-3 left-3 bg-olive text-white text-[0.55rem] font-bold tracking-widest uppercase px-2 py-1">
+                Santé
+              </div>
+            </div>
+            <div class="p-5">
+              <div class="flex items-center justify-between mb-2">
+                <span class="label-section text-[0.58rem]">Entrée</span>
+                <span class="price">22 €</span>
+              </div>
+              <h3 class="font-serif text-lg text-ink-3 mb-2 group-hover:text-gold transition-colors duration-300">Tartare de Saumon</h3>
+              <p class="text-ink-3/55 text-xs leading-relaxed mb-3">Avocat, citron vert, huile de sésame grillé, roquette sauvage, caviar d'Aquitaine.</p>
+              <div class="flex flex-wrap gap-1">
+                <span class="allergen-badge">Poisson</span>
+                <span class="allergen-badge">Sésame</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Velouté de Champignons -->
+          <article class="menu-item menu-card bg-white border border-cream-d overflow-hidden group"
+                   data-category="entrees"
+                   data-name="velouté champignons truffe noire crème fraîche"
+                   aria-label="Velouté de Champignons">
+            <div class="img-zoom-wrap aspect-[4/3]">
+              <img src="https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=500&q=75"
+                   alt="Velouté de Champignons" class="img-cover" loading="lazy" />
+            </div>
+            <div class="p-5">
+              <div class="flex items-center justify-between mb-2">
+                <span class="label-section text-[0.58rem]">Entrée</span>
+                <span class="price">18 €</span>
+              </div>
+              <h3 class="font-serif text-lg text-ink-3 mb-2 group-hover:text-gold transition-colors duration-300">Velouté de Champignons</h3>
+              <p class="text-ink-3/55 text-xs leading-relaxed mb-3">Crème fraîche, copeaux de truffe noire du Périgord, mousse de lait infusée au thym.</p>
+              <div class="flex flex-wrap gap-1">
+                <span class="allergen-badge">Lait</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Carpaccio de Bœuf -->
+          <article class="menu-item menu-card bg-white border border-cream-d overflow-hidden group"
+                   data-category="entrees"
+                   data-name="carpaccio bœuf roquette parmesan câpres"
+                   aria-label="Carpaccio de Bœuf">
+            <div class="img-zoom-wrap aspect-[4/3]">
+              <img src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=500&q=75"
+                   alt="Carpaccio de Bœuf" class="img-cover" loading="lazy" />
+            </div>
+            <div class="p-5">
+              <div class="flex items-center justify-between mb-2">
+                <span class="label-section text-[0.58rem]">Entrée</span>
+                <span class="price">24 €</span>
+              </div>
+              <h3 class="font-serif text-lg text-ink-3 mb-2 group-hover:text-gold transition-colors duration-300">Carpaccio de Bœuf</h3>
+              <p class="text-ink-3/55 text-xs leading-relaxed mb-3">Roquette sauvage, copeaux de Parmesan 24 mois, câpres de Pantelleria, huile d'olive AOP.</p>
+              <div class="flex flex-wrap gap-1">
+                <span class="allergen-badge">Lait</span>
+              </div>
+            </div>
+          </article>
+
+
+          <!-- ═══════════════════════════
+               PLATS PRINCIPAUX
+               ═══════════════════════════ -->
+
+          <!-- Filet de Bœuf Rossini -->
+          <article class="menu-item menu-card bg-white border border-cream-d overflow-hidden group"
+                   data-category="plats"
+                   data-name="filet bœuf rossini foie gras truffe sauce périgueux"
+                   aria-label="Filet de Bœuf Rossini">
+            <div class="img-zoom-wrap aspect-[4/3] relative">
+              <img src="https://images.unsplash.com/photo-1476224203421-9ac39bcb3327?auto=format&fit=crop&w=500&q=75"
+                   alt="Filet de Bœuf Rossini" class="img-cover" loading="lazy" />
+              <div class="absolute top-3 left-3 bg-gold text-ink text-[0.55rem] font-bold tracking-widest uppercase px-2 py-1">
+                Signature
+              </div>
+            </div>
+            <div class="p-5">
+              <div class="flex items-center justify-between mb-2">
+                <span class="label-section text-[0.58rem]">Plat Principal</span>
+                <span class="price">58 €</span>
+              </div>
+              <h3 class="font-serif text-lg text-ink-3 mb-2 group-hover:text-gold transition-colors duration-300">Filet de Bœuf Rossini</h3>
+              <p class="text-ink-3/55 text-xs leading-relaxed mb-3">Sauce périgueux, foie gras poêlé, truffe noire, pommes fondantes au beurre de Normandie.</p>
+              <div class="flex flex-wrap gap-1">
+                <span class="allergen-badge">Lait</span>
+                <span class="allergen-badge">Alcool</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Homard Thermidor -->
+          <article class="menu-item menu-card bg-white border border-cream-d overflow-hidden group"
+                   data-category="plats"
+                   data-name="homard thermidor beurre estragon riz pilaf bisque"
+                   aria-label="Homard Thermidor">
+            <div class="img-zoom-wrap aspect-[4/3] relative">
+              <img src="https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=500&q=75"
+                   alt="Homard Thermidor" class="img-cover" loading="lazy" />
+              <div class="absolute top-3 left-3 bg-gold text-ink text-[0.55rem] font-bold tracking-widest uppercase px-2 py-1">
+                Signature
+              </div>
+            </div>
+            <div class="p-5">
+              <div class="flex items-center justify-between mb-2">
+                <span class="label-section text-[0.58rem]">Plat Principal</span>
+                <span class="price">68 €</span>
+              </div>
+              <h3 class="font-serif text-lg text-ink-3 mb-2 group-hover:text-gold transition-colors duration-300">Homard Thermidor</h3>
+              <p class="text-ink-3/55 text-xs leading-relaxed mb-3">Beurre à l'estragon, gratin de gruyère, riz pilaf au safran, bisque de homard réduite.</p>
+              <div class="flex flex-wrap gap-1">
+                <span class="allergen-badge">Crustacés</span>
+                <span class="allergen-badge">Lait</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Agneau de Lait Rôti -->
+          <article class="menu-item menu-card bg-white border border-cream-d overflow-hidden group"
+                   data-category="plats"
+                   data-name="agneau lait rôti jus corsé légumes printaniers"
+                   aria-label="Agneau de Lait Rôti">
+            <div class="img-zoom-wrap aspect-[4/3]">
+              <img src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=500&q=75"
+                   alt="Agneau de Lait Rôti" class="img-cover" loading="lazy" />
+            </div>
+            <div class="p-5">
+              <div class="flex items-center justify-between mb-2">
+                <span class="label-section text-[0.58rem]">Plat Principal</span>
+                <span class="price">48 €</span>
+              </div>
+              <h3 class="font-serif text-lg text-ink-3 mb-2 group-hover:text-gold transition-colors duration-300">Agneau de Lait Rôti</h3>
+              <p class="text-ink-3/55 text-xs leading-relaxed mb-3">Jus corsé au romarin, légumes printaniers rôtis, purée de céleri-rave, jus de viande réduit.</p>
+              <div class="flex flex-wrap gap-1">
+                <span class="allergen-badge">Lait</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Saint-Jacques -->
+          <article class="menu-item menu-card bg-white border border-cream-d overflow-hidden group"
+                   data-category="plats"
+                   data-name="saint-jacques poêlées émulsion corail basilic"
+                   aria-label="Saint-Jacques Poêlées">
+            <div class="img-zoom-wrap aspect-[4/3]">
+              <img src="https://images.unsplash.com/photo-1467003909585-2f8a72700288?auto=format&fit=crop&w=500&q=75"
+                   alt="Saint-Jacques Poêlées" class="img-cover" loading="lazy" />
+            </div>
+            <div class="p-5">
+              <div class="flex items-center justify-between mb-2">
+                <span class="label-section text-[0.58rem]">Plat Principal</span>
+                <span class="price">45 €</span>
+              </div>
+              <h3 class="font-serif text-lg text-ink-3 mb-2 group-hover:text-gold transition-colors duration-300">Saint-Jacques Poêlées</h3>
+              <p class="text-ink-3/55 text-xs leading-relaxed mb-3">Émulsion de corail, vierge de basilic, pois gourmands, huile de noisette grillée.</p>
+              <div class="flex flex-wrap gap-1">
+                <span class="allergen-badge">Mollusques</span>
+                <span class="allergen-badge">Fruits à coque</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Sole Meunière -->
+          <article class="menu-item menu-card bg-white border border-cream-d overflow-hidden group"
+                   data-category="plats"
+                   data-name="sole meunière beurre noisette câpres pommes vapeur"
+                   aria-label="Sole Meunière">
+            <div class="img-zoom-wrap aspect-[4/3]">
+              <img src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=500&q=75"
+                   alt="Sole Meunière" class="img-cover" loading="lazy" />
+            </div>
+            <div class="p-5">
+              <div class="flex items-center justify-between mb-2">
+                <span class="label-section text-[0.58rem]">Plat Principal</span>
+                <span class="price">42 €</span>
+              </div>
+              <h3 class="font-serif text-lg text-ink-3 mb-2 group-hover:text-gold transition-colors duration-300">Sole Meunière</h3>
+              <p class="text-ink-3/55 text-xs leading-relaxed mb-3">Beurre noisette, câpres de Pantelleria, citron confit, pommes vapeur persillées.</p>
+              <div class="flex flex-wrap gap-1">
+                <span class="allergen-badge">Poisson</span>
+                <span class="allergen-badge">Lait</span>
+                <span class="allergen-badge">Gluten</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Risotto aux Truffes -->
+          <article class="menu-item menu-card bg-white border border-cream-d overflow-hidden group"
+                   data-category="plats"
+                   data-name="risotto truffes parmesan beurre crémeux"
+                   aria-label="Risotto aux Truffes">
+            <div class="img-zoom-wrap aspect-[4/3] relative">
+              <img src="https://images.unsplash.com/photo-1476224203421-9ac39bcb3327?auto=format&fit=crop&w=500&q=75"
+                   alt="Risotto aux Truffes" class="img-cover" loading="lazy" />
+              <div class="absolute top-3 left-3 bg-olive text-white text-[0.55rem] font-bold tracking-widest uppercase px-2 py-1">
+                Végétarien
+              </div>
+            </div>
+            <div class="p-5">
+              <div class="flex items-center justify-between mb-2">
+                <span class="label-section text-[0.58rem]">Plat Principal</span>
+                <span class="price">38 €</span>
+              </div>
+              <h3 class="font-serif text-lg text-ink-3 mb-2 group-hover:text-gold transition-colors duration-300">Risotto aux Truffes</h3>
+              <p class="text-ink-3/55 text-xs leading-relaxed mb-3">Carnaroli créme, Parmesan 36 mois, beurre de truffe, copeaux de truffe noire.</p>
+              <div class="flex flex-wrap gap-1">
+                <span class="allergen-badge">Lait</span>
+                <span class="allergen-badge">Alcool</span>
+              </div>
+            </div>
+          </article>
+
+
+          <!-- ═══════════════════════════
+               DESSERTS
+               ═══════════════════════════ -->
+
+          <!-- Soufflé Grand Marnier -->
+          <article class="menu-item menu-card bg-white border border-cream-d overflow-hidden group"
+                   data-category="desserts"
+                   data-name="soufflé grand marnier crème anglaise vanille"
+                   aria-label="Soufflé au Grand Marnier">
+            <div class="img-zoom-wrap aspect-[4/3] relative">
+              <img src="https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&w=500&q=75"
+                   alt="Soufflé au Grand Marnier" class="img-cover" loading="lazy" />
+              <div class="absolute top-3 left-3 bg-gold text-ink text-[0.55rem] font-bold tracking-widest uppercase px-2 py-1">
+                Signature
+              </div>
+            </div>
+            <div class="p-5">
+              <div class="flex items-center justify-between mb-2">
+                <span class="label-section text-[0.58rem]">Dessert</span>
+                <span class="price">22 €</span>
+              </div>
+              <h3 class="font-serif text-lg text-ink-3 mb-2 group-hover:text-gold transition-colors duration-300">Soufflé Grand Marnier</h3>
+              <p class="text-ink-3/55 text-xs leading-relaxed mb-3">Crème anglaise à la vanille de Madagascar, zestes d'orange confits, tuile au sucre brûlé.</p>
+              <div class="flex flex-wrap gap-1">
+                <span class="allergen-badge">Œufs</span>
+                <span class="allergen-badge">Lait</span>
+                <span class="allergen-badge">Alcool</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Tarte Tatin -->
+          <article class="menu-item menu-card bg-white border border-cream-d overflow-hidden group"
+                   data-category="desserts"
+                   data-name="tarte tatin crème glacée caramel beurre salé pommes"
+                   aria-label="Tarte Tatin">
+            <div class="img-zoom-wrap aspect-[4/3]">
+              <img src="https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=500&q=75"
+                   alt="Tarte Tatin" class="img-cover" loading="lazy" />
+            </div>
+            <div class="p-5">
+              <div class="flex items-center justify-between mb-2">
+                <span class="label-section text-[0.58rem]">Dessert</span>
+                <span class="price">18 €</span>
+              </div>
+              <h3 class="font-serif text-lg text-ink-3 mb-2 group-hover:text-gold transition-colors duration-300">Tarte Tatin</h3>
+              <p class="text-ink-3/55 text-xs leading-relaxed mb-3">Pommes Reinette caramélisées, pâte feuilletée pur beurre, crème glacée caramel beurre salé.</p>
+              <div class="flex flex-wrap gap-1">
+                <span class="allergen-badge">Gluten</span>
+                <span class="allergen-badge">Lait</span>
+                <span class="allergen-badge">Œufs</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Millefeuille -->
+          <article class="menu-item menu-card bg-white border border-cream-d overflow-hidden group"
+                   data-category="desserts"
+                   data-name="millefeuille crème diplomate caramel vanille"
+                   aria-label="Millefeuille Revisité">
+            <div class="img-zoom-wrap aspect-[4/3]">
+              <img src="https://images.unsplash.com/photo-1551024709-8f23befc6f87?auto=format&fit=crop&w=500&q=75"
+                   alt="Millefeuille Revisité" class="img-cover" loading="lazy" />
+            </div>
+            <div class="p-5">
+              <div class="flex items-center justify-between mb-2">
+                <span class="label-section text-[0.58rem]">Dessert</span>
+                <span class="price">20 €</span>
+              </div>
+              <h3 class="font-serif text-lg text-ink-3 mb-2 group-hover:text-gold transition-colors duration-300">Millefeuille Revisité</h3>
+              <p class="text-ink-3/55 text-xs leading-relaxed mb-3">Crème diplomate à la vanille Bourbon, caramel onctueux, feuilletage caramélisé inverse.</p>
+              <div class="flex flex-wrap gap-1">
+                <span class="allergen-badge">Gluten</span>
+                <span class="allergen-badge">Lait</span>
+                <span class="allergen-badge">Œufs</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Madeleine de Proust -->
+          <article class="menu-item menu-card bg-white border border-cream-d overflow-hidden group"
+                   data-category="desserts"
+                   data-name="madeleine petits gâteaux assortiment chocolat"
+                   aria-label="Madeleine de Proust">
+            <div class="img-zoom-wrap aspect-[4/3]">
+              <img src="https://images.unsplash.com/photo-1484723091739-30990c7d9a5e?auto=format&fit=crop&w=500&q=75"
+                   alt="Madeleine de Proust" class="img-cover" loading="lazy" />
+            </div>
+            <div class="p-5">
+              <div class="flex items-center justify-between mb-2">
+                <span class="label-section text-[0.58rem]">Dessert</span>
+                <span class="price">24 €</span>
+              </div>
+              <h3 class="font-serif text-lg text-ink-3 mb-2 group-hover:text-gold transition-colors duration-300">Madeleine de Proust</h3>
+              <p class="text-ink-3/55 text-xs leading-relaxed mb-3">Assortiment de petits fours fins, truffes au chocolat, macarons à la rose, financiers.</p>
+              <div class="flex flex-wrap gap-1">
+                <span class="allergen-badge">Gluten</span>
+                <span class="allergen-badge">Fruits à coque</span>
+              </div>
+            </div>
+          </article>
+
+
+          <!-- ═══════════════════════════
+               BOISSONS
+               ═══════════════════════════ -->
+
+          <!-- Champagne -->
+          <article class="menu-item menu-card bg-white border border-cream-d overflow-hidden group"
+                   data-category="boissons"
+                   data-name="champagne brut taittinger comtes"
+                   aria-label="Champagne Brut Taittinger">
+            <div class="img-zoom-wrap aspect-[4/3]">
+              <img src="https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?auto=format&fit=crop&w=500&q=75"
+                   alt="Champagne Brut" class="img-cover" loading="lazy" />
+            </div>
+            <div class="p-5">
+              <div class="flex items-center justify-between mb-2">
+                <span class="label-section text-[0.58rem]">Champagne</span>
+                <span class="price">25 € / verre</span>
+              </div>
+              <h3 class="font-serif text-lg text-ink-3 mb-2 group-hover:text-gold transition-colors duration-300">Champagne Brut Taittinger</h3>
+              <p class="text-ink-3/55 text-xs leading-relaxed mb-3">Comtes de Champagne Blanc de Blancs — élégance et fraîcheur, notes d'agrumes et de brioche.</p>
+              <div class="flex flex-wrap gap-1">
+                <span class="allergen-badge">Alcool</span>
+                <span class="allergen-badge">Sulfites</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Bordeaux -->
+          <article class="menu-item menu-card bg-white border border-cream-d overflow-hidden group"
+                   data-category="boissons"
+                   data-name="bordeaux rouge château margaux 2015"
+                   aria-label="Bordeaux Rouge Château Margaux">
+            <div class="img-zoom-wrap aspect-[4/3]">
+              <img src="https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?auto=format&fit=crop&w=500&q=75"
+                   alt="Bordeaux Rouge" class="img-cover" loading="lazy" />
+            </div>
+            <div class="p-5">
+              <div class="flex items-center justify-between mb-2">
+                <span class="label-section text-[0.58rem]">Vin Rouge</span>
+                <span class="price">45 € / verre</span>
+              </div>
+              <h3 class="font-serif text-lg text-ink-3 mb-2 group-hover:text-gold transition-colors duration-300">Château Margaux 2015</h3>
+              <p class="text-ink-3/55 text-xs leading-relaxed mb-3">Grand Cru Classé. Cabernet Sauvignon, tanins soyeux, arômes de violette, cerise noire, cèdre.</p>
+              <div class="flex flex-wrap gap-1">
+                <span class="allergen-badge">Alcool</span>
+                <span class="allergen-badge">Sulfites</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Bourgogne Blanc -->
+          <article class="menu-item menu-card bg-white border border-cream-d overflow-hidden group"
+                   data-category="boissons"
+                   data-name="bourgogne blanc puligny montrachet chardonnay"
+                   aria-label="Puligny-Montrachet">
+            <div class="img-zoom-wrap aspect-[4/3]">
+              <img src="https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?auto=format&fit=crop&w=500&q=75"
+                   alt="Bourgogne Blanc" class="img-cover" loading="lazy" />
+            </div>
+            <div class="p-5">
+              <div class="flex items-center justify-between mb-2">
+                <span class="label-section text-[0.58rem]">Vin Blanc</span>
+                <span class="price">38 € / verre</span>
+              </div>
+              <h3 class="font-serif text-lg text-ink-3 mb-2 group-hover:text-gold transition-colors duration-300">Puligny-Montrachet</h3>
+              <p class="text-ink-3/55 text-xs leading-relaxed mb-3">Premier Cru. Chardonnay de Bourgogne, minéralité exceptionnelle, notes de noisette et de fleurs blanches.</p>
+              <div class="flex flex-wrap gap-1">
+                <span class="allergen-badge">Alcool</span>
+                <span class="allergen-badge">Sulfites</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Cocktail Signature -->
+          <article class="menu-item menu-card bg-white border border-cream-d overflow-hidden group"
+                   data-category="boissons"
+                   data-name="cocktail signature or jasmin eau de rose sans alcool"
+                   aria-label="Cocktail Signature Or & Jasmin">
+            <div class="img-zoom-wrap aspect-[4/3] relative">
+              <img src="https://images.unsplash.com/photo-1551024709-8f23befc6f87?auto=format&fit=crop&w=500&q=75"
+                   alt="Cocktail Signature" class="img-cover" loading="lazy" />
+            </div>
+            <div class="p-5">
+              <div class="flex items-center justify-between mb-2">
+                <span class="label-section text-[0.58rem]">Cocktail</span>
+                <span class="price">18 €</span>
+              </div>
+              <h3 class="font-serif text-lg text-ink-3 mb-2 group-hover:text-gold transition-colors duration-300">Cocktail Or & Jasmin</h3>
+              <p class="text-ink-3/55 text-xs leading-relaxed mb-3">Eau de rose, sirop de jasmin, gin premium, tonic artisanal, pétale de fleur. Version sans alcool disponible.</p>
+              <div class="flex flex-wrap gap-1">
+                <span class="allergen-badge">Alcool</span>
+              </div>
+            </div>
+          </article>
+
+        </div>
+        <!-- / GRILLE -->
+
+      </div>
+    </section>
+
+
+    <!-- ================================================
+         SECTION — MENUS DÉGUSTATION
+         ================================================ -->
+    <section class="section-pad bg-ink" aria-labelledby="degustation-title">
+      <div class="container-lg">
+
+        <div class="text-center mb-16 reveal">
+          <p class="label-section mb-4">L'Expérience Complète</p>
+          <h2 id="degustation-title" class="font-serif text-4xl md:text-5xl text-white mb-4 leading-tight">
+            Menus <em>Dégustation</em>
+          </h2>
+          <div class="ornament">
+            <span class="ornament-line" style="background: linear-gradient(90deg, transparent, #c9a84c);"></span>
+            <span class="ornament-diamond"></span>
+            <span class="ornament-line right" style="background: linear-gradient(90deg, #c9a84c, transparent);"></span>
+          </div>
+        </div>
+
+        <div class="grid md:grid-cols-3 gap-6">
+
+          <!-- Menu Découverte -->
+          <div class="border border-white/10 p-8 hover:border-gold/40 transition-all duration-400 group reveal d-1">
+            <div class="text-center mb-6">
+              <p class="label-section mb-2">Découverte</p>
+              <h3 class="font-serif text-2xl text-white mb-1">4 Services</h3>
+              <div class="gold-line mx-auto mb-4"></div>
+              <p class="font-serif text-4xl text-gold font-bold">85 €</p>
+              <p class="text-white/40 text-xs mt-1">par personne</p>
+            </div>
+            <ul class="space-y-3 text-white/60 text-sm text-center">
+              <li class="py-2 border-b border-white/10">Amuse-bouche du chef</li>
+              <li class="py-2 border-b border-white/10">1 Entrée au choix</li>
+              <li class="py-2 border-b border-white/10">1 Plat au choix</li>
+              <li class="py-2 border-b border-white/10">1 Dessert au choix</li>
+              <li class="py-2 text-gold/60">Café &amp; mignardises</li>
+            </ul>
+            <div class="mt-8 text-center">
+              <a href="services.html#reservation" class="btn-outline-gold text-xs">Réserver</a>
+            </div>
+          </div>
+
+          <!-- Menu Prestige (mis en valeur) -->
+          <div class="border border-gold/40 p-8 bg-gold/5 relative group reveal d-2">
+            <div class="absolute -top-4 left-1/2 -translate-x-1/2 bg-gold text-ink text-[0.6rem] font-bold tracking-widest uppercase px-5 py-1.5">
+              Recommandé
+            </div>
+            <div class="text-center mb-6">
+              <p class="label-section mb-2">Prestige</p>
+              <h3 class="font-serif text-2xl text-white mb-1">6 Services</h3>
+              <div class="gold-line mx-auto mb-4"></div>
+              <p class="font-serif text-4xl text-gold font-bold">145 €</p>
+              <p class="text-white/40 text-xs mt-1">par personne</p>
+            </div>
+            <ul class="space-y-3 text-white/60 text-sm text-center">
+              <li class="py-2 border-b border-white/10">Amuse-bouche &amp; mises en bouche</li>
+              <li class="py-2 border-b border-white/10">2 Entrées au choix</li>
+              <li class="py-2 border-b border-white/10">Sorbet intermédiaire</li>
+              <li class="py-2 border-b border-white/10">1 Plat principal au choix</li>
+              <li class="py-2 border-b border-white/10">Plateau de fromages affinés</li>
+              <li class="py-2 text-gold/60">2 Desserts &amp; mignardises</li>
+            </ul>
+            <div class="mt-8 text-center">
+              <a href="services.html#reservation" class="btn-gold text-xs">Réserver</a>
+            </div>
+          </div>
+
+          <!-- Menu Grand Voyage -->
+          <div class="border border-white/10 p-8 hover:border-gold/40 transition-all duration-400 group reveal d-3">
+            <div class="text-center mb-6">
+              <p class="label-section mb-2">Grand Voyage</p>
+              <h3 class="font-serif text-2xl text-white mb-1">8 Services</h3>
+              <div class="gold-line mx-auto mb-4"></div>
+              <p class="font-serif text-4xl text-gold font-bold">210 €</p>
+              <p class="text-white/40 text-xs mt-1">par personne</p>
+            </div>
+            <ul class="space-y-3 text-white/60 text-sm text-center">
+              <li class="py-2 border-b border-white/10">Kir Royal de bienvenue</li>
+              <li class="py-2 border-b border-white/10">Amuse-bouches &amp; mises en bouche</li>
+              <li class="py-2 border-b border-white/10">3 Entrées du chef</li>
+              <li class="py-2 border-b border-white/10">Granité de champagne</li>
+              <li class="py-2 border-b border-white/10">2 Plats au choix</li>
+              <li class="py-2 border-b border-white/10">Sélection de fromages</li>
+              <li class="py-2 text-gold/60">2 Desserts &amp; mignardises</li>
+            </ul>
+            <div class="mt-8 text-center">
+              <a href="services.html#reservation" class="btn-outline-gold text-xs">Réserver</a>
+            </div>
+          </div>
+
+        </div>
+
+        <p class="text-center text-white/35 text-xs mt-8">
+          * Menus disponibles en accord mets-vins (+45€, +75€, +120€). Allergie ? Prévenez-nous lors de votre réservation.
+        </p>
+
+      </div>
+    </section>
+
+
+    <!-- ================================================
+         CTA RÉSERVATION
+         ================================================ -->
+    <section class="section-pad-sm bg-cream text-center" aria-label="Réserver">
+      <div class="container-lg reveal">
+        <p class="label-section mb-4">La Table Vous Attend</p>
+        <h2 class="font-serif text-3xl md:text-4xl text-ink-3 mb-6 leading-tight">
+          Prêt à Vivre l'Expérience ?
+        </h2>
+        <div class="flex flex-col sm:flex-row gap-4 justify-center">
+          <a href="services.html#reservation" class="btn-gold text-xs"><span>Réserver une Table</span></a>
+          <a href="services.html#contact"     class="btn-outline-gold text-xs">Nous Contacter</a>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+
+  <!-- FOOTER (identique aux autres pages) -->
+  <footer class="bg-ink text-white" role="contentinfo">
+    <div class="container-xl py-16">
+      <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-12">
+        <div class="lg:col-span-2">
+          <h2 class="font-serif text-3xl text-white mb-2">La Table d'Or</h2>
+          <span class="label-section text-[0.55rem] tracking-[0.35em] mb-5 block" style="color:#c9a84c;">Restaurant Gastronomique · Paris</span>
+          <p class="text-white/50 text-sm leading-relaxed max-w-sm">
+            Depuis 1995, une expérience gastronomique inoubliable au cœur de Paris.
+          </p>
+        </div>
+        <div>
+          <h3 class="font-serif text-lg text-white mb-5">Navigation</h3>
+          <ul class="space-y-2">
+            <li><a href="index.html"    class="footer-link">Accueil</a></li>
+            <li><a href="about.html"    class="footer-link">Notre Histoire</a></li>
+            <li><a href="menu.html"     class="footer-link">La Carte</a></li>
+            <li><a href="services.html" class="footer-link">Services</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="font-serif text-lg text-white mb-5">Contact</h3>
+          <div class="space-y-3 text-white/55 text-sm">
+            <p>12 Rue de la Paix, 75001 Paris</p>
+            <p>+33 1 42 86 22 32</p>
+            <p>Mar–Sam : 12h–22h30 · Dim 12h–15h</p>
+          </div>
+        </div>
+      </div>
+      <div class="mt-14 pt-8 border-t border-white/10 text-white/30 text-xs text-center">
+        © 2025 La Table d'Or · Tous droits réservés
+      </div>
+    </div>
+  </footer>
+
+  <button id="scrollTop" aria-label="Retour en haut">
+    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/>
+    </svg>
+  </button>
+
+
+  <!-- ================================================
+       JAVASCRIPT — FILTRE + RECHERCHE
+       ================================================ -->
+  <script>
+
+    /* ---- Navbar ---- */
+    const navbar = document.getElementById('navbar');
+    window.addEventListener('scroll', () => { navbar.classList.add('scrolled'); });
+
+    /* ---- Mobile menu ---- */
+    const menuToggle = document.getElementById('menuToggle');
+    const mobileMenu = document.getElementById('mobileMenu');
+    const iconOpen   = document.getElementById('iconOpen');
+    const iconClose  = document.getElementById('iconClose');
+    menuToggle.addEventListener('click', () => {
+      const expanded = menuToggle.getAttribute('aria-expanded') === 'true';
+      menuToggle.setAttribute('aria-expanded', String(!expanded));
+      mobileMenu.classList.toggle('open');
+      iconOpen.classList.toggle('hidden');
+      iconClose.classList.toggle('hidden');
+    });
+
+    /* ---- Scroll reveal ---- */
+    const revealEls = document.querySelectorAll('.reveal, .reveal-left, .reveal-right');
+    const observer  = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+    revealEls.forEach(el => observer.observe(el));
+
+    /* ---- Scroll to top ---- */
+    const scrollTopBtn = document.getElementById('scrollTop');
+    window.addEventListener('scroll', () => {
+      scrollTopBtn.classList.toggle('show', window.scrollY > 400);
+    });
+    scrollTopBtn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+    /* ============================================================
+       FILTRE DYNAMIQUE
+       ============================================================ */
+    const filterBtns   = document.querySelectorAll('.filter-btn');
+    const menuItems    = document.querySelectorAll('.menu-item');
+    const searchInput  = document.getElementById('menu-search');
+    const noResults    = document.getElementById('no-results');
+    const resultsCount = document.getElementById('results-count');
+
+    let currentFilter = 'all';
+    let currentSearch = '';
+
+    /* Applique le filtre + recherche */
+    function applyFilters() {
+      let visibleCount = 0;
+
+      menuItems.forEach(item => {
+        const category   = item.dataset.category || '';
+        const name       = (item.dataset.name || '').toLowerCase();
+        const matchCat   = currentFilter === 'all' || category === currentFilter;
+        const matchSearch = currentSearch === '' || name.includes(currentSearch);
+        const isVisible  = matchCat && matchSearch;
+
+        if (isVisible) {
+          // Montrer avec animation
+          item.style.display = '';
+          requestAnimationFrame(() => {
+            item.classList.remove('hiding');
+          });
+          visibleCount++;
+        } else {
+          // Cacher avec animation
+          item.classList.add('hiding');
+          setTimeout(() => {
+            if (item.classList.contains('hiding')) {
+              item.style.display = 'none';
+            }
+          }, 400);
+        }
+      });
+
+      // Mettre à jour le compteur
+      resultsCount.textContent = visibleCount + (visibleCount <= 1 ? ' plat' : ' plats');
+
+      // Afficher le message "aucun résultat"
+      noResults.classList.toggle('hidden', visibleCount > 0);
+    }
+
+    /* Boutons de filtres */
+    filterBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        filterBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+        applyFilters();
+
+        // Scroll doux vers la grille
+        const grid = document.getElementById('menu-grid');
+        if (grid) {
+          const offset = grid.getBoundingClientRect().top + window.scrollY - 130;
+          window.scrollTo({ top: offset, behavior: 'smooth' });
+        }
+      });
+    });
+
+    /* Recherche en temps réel */
+    searchInput.addEventListener('input', () => {
+      currentSearch = searchInput.value.trim().toLowerCase();
+      applyFilters();
+    });
+
+    /* Vider la recherche avec Échap */
+    searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        searchInput.value = '';
+        currentSearch = '';
+        applyFilters();
+      }
+    });
+
+  </script>
+</body>
+</html>
